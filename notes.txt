@@ -1,0 +1,1 @@
+• Dont forget to migrate changes to the db, after making modifications in the schema of any database
