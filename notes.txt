@@ -1,1 +1,1 @@
-• Dont forget to migrate changes to the db, after making modifications in the schema of any database
+• Dont forget to generate and migrate changes to the db, after making modifications in the schema of any database

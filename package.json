@@ -1,0 +1,28 @@
+{
+  "name": "CloudOrder",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "dev": "concurrently -n order,inventory \"npm --prefix services/order run dev\" \"npm --prefix services/inventory run dev\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShagunShaw/CloudOrder.git"
+  },
+  "keywords": [],
+  "author": "Shagun Shaw",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/ShagunShaw/CloudOrder/issues"
+  },
+  "homepage": "https://github.com/ShagunShaw/CloudOrder#readme",
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
