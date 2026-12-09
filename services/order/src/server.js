@@ -3,6 +3,8 @@ import pino from 'pino';
 import { config } from './config.js';
 import { prisma } from './db/prisma.js';
 import ordersRouter from './routes/orders.js';
+import { startOutboxRelay, stopOutboxRelay } from './workers/outboxRelay.js';
+import { closeServiceBus } from './messaging/serviceBus.js';
 
 const log = pino();
 const app = express();
@@ -31,4 +33,19 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unexpected error' } });
 });
 
-app.listen(config.port, () => log.info(`order-service listening on ${config.port}`));
+const server = app.listen(config.port, () => log.info(`order-service listening on ${config.port}`));
+startOutboxRelay();
+
+async function shutdown() {
+  try {
+    stopOutboxRelay();
+    await closeServiceBus();
+    await prisma.$disconnect();
+    server.close(() => process.exit(0));
+  } catch (err) {
+    log.error(err);
+    process.exit(1);
+  }
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
