@@ -5,6 +5,7 @@ import { prisma } from './db/prisma.js';
 import ordersRouter from './routes/orders.js';
 import { startOutboxRelay, stopOutboxRelay } from './workers/outboxRelay.js';
 import { closeServiceBus } from './messaging/serviceBus.js';
+import { startPendingReconciler, stopPendingReconciler } from './workers/pendingReconciler.js';
 import eventsRouter from './routes/events.js';
 
 const log = pino();
@@ -37,10 +38,12 @@ app.use((err, req, res, next) => {
 
 const server = app.listen(config.port, () => log.info(`order-service listening on ${config.port}`));
 startOutboxRelay();
+startPendingReconciler();
 
 async function shutdown() {
   try {
     stopOutboxRelay();
+    stopPendingReconciler();
     await closeServiceBus();
     await prisma.$disconnect();
     server.close(() => process.exit(0));

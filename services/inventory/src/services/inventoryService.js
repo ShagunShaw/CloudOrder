@@ -1,7 +1,8 @@
 import { getContainer } from '../db/cosmos.js';
 import { AppError, toAppError } from '../errors.js';
 
-const MAX_RETRIES = 5;
+const MAX_RETRIES = 15;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const resId = (orderId) => `res-${orderId}`;
 const ifMatch = (etag) => ({ accessCondition: { type: 'IfMatch', condition: etag } });
 
@@ -56,7 +57,10 @@ export async function reserve({ orderId, productId, quantity }) {
           ifMatch(product._etag)
         );
       } catch (err) {
-        if (err.code === 412 && attempt < MAX_RETRIES) continue;
+        if (err.code === 412 && attempt < MAX_RETRIES) {
+          await sleep(Math.random() * 40 * (attempt + 1));
+          continue;
+        }
         throw err;
       }
 
@@ -104,7 +108,10 @@ export async function release({ orderId }) {
           );
           break;
         } catch (err) {
-          if (err.code === 412 && attempt < MAX_RETRIES) continue;
+          if (err.code === 412 && attempt < MAX_RETRIES) {
+            await sleep(Math.random() * 40 * (attempt + 1));
+            continue;
+          }
           throw err;
         }
       }

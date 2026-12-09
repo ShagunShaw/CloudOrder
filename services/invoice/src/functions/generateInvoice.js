@@ -13,6 +13,9 @@ app.serviceBusQueue('GenerateInvoice', {
         context.warn(`Ignoring message type ${msg.type}`);
         return;
       }
+      if (!msg.orderId || !Number.isFinite(Number(msg.totalAmount))) {
+        throw new Error('Malformed OrderConfirmed message');
+      }
       context.log(`Generating invoice for order ${msg.orderId}`);
       const pdf = await buildInvoicePdf(msg);
       const url = await uploadInvoice(msg.orderId, pdf);
