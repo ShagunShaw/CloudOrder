@@ -1,6 +1,7 @@
 import { app } from '@azure/functions';
 import { buildInvoicePdf } from '../pdf.js';
 import { uploadInvoice } from '../blob.js';
+import { publishInvoiceGenerated } from '../eventgrid.js';
 
 app.serviceBusQueue('GenerateInvoice', {
   connection: 'ServiceBusConnection',
@@ -16,6 +17,8 @@ app.serviceBusQueue('GenerateInvoice', {
       const pdf = await buildInvoicePdf(msg);
       const url = await uploadInvoice(msg.orderId, pdf);
       context.log(`Invoice uploaded: ${url}`);
+      await publishInvoiceGenerated(msg.orderId, url);
+      context.log(`InvoiceGenerated event published for order ${msg.orderId}`);
     } catch (err) {
       context.error('Invoice generation failed', err);
       throw err; // message returns to the queue and is retried
