@@ -5,6 +5,7 @@ import { prisma } from './db/prisma.js';
 import ordersRouter from './routes/orders.js';
 import { startOutboxRelay, stopOutboxRelay } from './workers/outboxRelay.js';
 import { closeServiceBus } from './messaging/serviceBus.js';
+import eventsRouter from './routes/events.js';
 
 const log = pino();
 const app = express();
@@ -20,6 +21,7 @@ app.get('/health', async (req, res) => {
 });
 
 app.use('/orders', ordersRouter);
+app.use('/events', eventsRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });

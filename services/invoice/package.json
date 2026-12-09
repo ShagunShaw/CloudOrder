@@ -1,0 +1,18 @@
+{
+  "name": "Invoice Service",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/functions/*.js",
+  "scripts": {
+    "start": "func start"
+  },
+  "keywords": [],
+  "author": "Shagun Shaw",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@azure/functions": "^4.17.1",
+    "@azure/storage-blob": "^12.34.0",
+    "pdfkit": "^0.21.0"
+  }
+}

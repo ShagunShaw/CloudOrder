@@ -10,4 +10,8 @@ export const config = {
     queue: process.env.SERVICEBUS_QUEUE || 'confirmed-orders',
   },
   relayIntervalMs: Number(process.env.RELAY_INTERVAL_MS) || 2000,
+    blob: {
+    connectionString: process.env.BLOB_CONNECTION_STRING,
+    container: process.env.INVOICE_CONTAINER || 'invoices',
+  },
 };

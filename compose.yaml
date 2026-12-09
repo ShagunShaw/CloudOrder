@@ -5,7 +5,7 @@ services:
     image: mcr.microsoft.com/mssql/azure-sql-db-server:latest
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: 49^@%bcs^7
+      MSSQL_SA_PASSWORD: CloudOrder@2026!
     ports:
       - "127.0.0.1:1433:1433"
     volumes:
@@ -31,7 +31,7 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      MSSQL_SA_PASSWORD: CloudOrder@2026!
     networks:
       - backend
     mem_limit: 2g
@@ -50,11 +50,25 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       SQL_SERVER: sb-sql
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      MSSQL_SA_PASSWORD: CloudOrder@2026!
     ports:
       - "127.0.0.1:5672:5672"
     volumes:
       - ./infra/servicebus/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro
+    networks:
+      - backend
+      - devhost
+    restart: unless-stopped
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck --loose
+    ports:
+      - "127.0.0.1:10000:10000"
+      - "127.0.0.1:10001:10001"
+      - "127.0.0.1:10002:10002"
+    volumes:
+      - azurite-data:/data
     networks:
       - backend
       - devhost
@@ -67,3 +81,4 @@ networks:
 
 volumes:
   sql-data:
+  azurite-data:

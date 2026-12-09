@@ -13,6 +13,7 @@
   "type": "module",
   "dependencies": {
     "@azure/service-bus": "^7.10.0",
+    "@azure/storage-blob": "^12.34.0",
     "@prisma/adapter-mssql": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.10",
