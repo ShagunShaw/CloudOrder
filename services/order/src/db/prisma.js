@@ -1,3 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import 'dotenv/config';
+import { PrismaClient } from '../../generated/prisma/client.ts';
+import { PrismaMssql } from '@prisma/adapter-mssql';
 
-export const prisma = new PrismaClient();
+const adapter = new PrismaMssql(process.env.DATABASE_URL);
+export const prisma = new PrismaClient({ adapter });
