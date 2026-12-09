@@ -3,13 +3,6 @@
 # ☁️ CloudOrder
 ### Event-Driven Microservices Order & Invoice Processing Platform
 
-![Node.js](https://shields.io)
-![Prisma](https://shields.io)
-![Azure Functions](https://shields.io)
-![Docker](https://shields.io)
-![SQL Server](https://shields.io)
-![Cosmos DB](https://shields.io)
-
 *A cloud-native, Azure-oriented distributed system implementing the **Transactional Outbox Pattern**, **Atomic Inventory Reservation**, and **Asynchronous PDF Invoice Choreography**.*
 
 </div>
