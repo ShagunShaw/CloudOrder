@@ -10,23 +10,27 @@ const createSchema = z.object({
   quantity: z.number().int().min(1).max(100),
 });
 
-const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
-
-router.post('/', wrap(async (req, res) => {
-  const parsed = createSchema.safeParse(req.body);
-  if (!parsed.success) {
-    throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+router.post('/', async (req, res, next) => {
+  try {
+    const parsed = createSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+    }
+    const order = await createOrder(parsed.data);
+    res.status(201).json(order);
+  } catch (err) {
+    next(err);
   }
-  const order = await createOrder(parsed.data);
-  res.status(201).json(order);
-}));
+});
 
-router.get('/:id', wrap(async (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) throw new AppError(400, 'INVALID_ID', 'Order id must be an integer');
-  res.json(await getOrder(id));
-}));
+router.get('/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) throw new AppError(400, 'INVALID_ID', 'Order id must be an integer');
+    res.json(await getOrder(id));
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default router;
-
-implement try-catch here also
