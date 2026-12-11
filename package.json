@@ -8,7 +8,7 @@
     "test": "tests"
   },
   "scripts": {
-    "dev": "concurrently -n order,inventory,invoice \"npm --prefix services/order run dev\" \"npm --prefix services/inventory run dev\" \"npm --prefix services/invoice start\"",
+    "dev": "concurrently -n order,invoice \"npm --prefix group-a-apps/order run dev\" \"npm --prefix group-a-apps/invoice start\"",
     "test": "node --test tests/workflow.test.mjs"
   },
   "repository": {
