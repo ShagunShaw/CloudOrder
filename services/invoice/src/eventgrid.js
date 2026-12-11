@@ -1,3 +1,5 @@
+import { getSecret } from './secrets.js';
+
 export async function publishInvoiceGenerated(orderId, blobUrl) {
   const event = [{
     id: `invoice-generated-${orderId}`,
@@ -12,7 +14,7 @@ export async function publishInvoiceGenerated(orderId, blobUrl) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'aeg-sas-key': process.env.EVENTGRID_KEY,
+      'aeg-sas-key': await getSecret('eventgrid-topic-key'),
     },
     body: JSON.stringify(event),
     signal: AbortSignal.timeout(5000),
