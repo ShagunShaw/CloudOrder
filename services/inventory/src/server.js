@@ -3,6 +3,8 @@ import { config } from './config.js';
 import { log } from './logger.js';
 import { initCosmos, getContainer } from './db/cosmos.js';
 import inventoryRouter from './routes/inventory.js';
+import swaggerUi from 'swagger-ui-express';
+import { spec } from './openapi.js';
 
 const app = express();
 app.use(express.json());
@@ -17,6 +19,8 @@ app.get('/health', async (req, res) => {
 });
 
 app.use('/', inventoryRouter);
+
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
 
 app.use((req, res) => {
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
