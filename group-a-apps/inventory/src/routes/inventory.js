@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { listProducts, reserve, release } from '../services/inventoryService.js';
+import { requireRole } from '../auth.js';
 import { AppError } from '../errors.js';
 
 const router = Router();
@@ -20,7 +21,7 @@ function parse(schema, body) {
   return r.data;
 }
 
-router.get('/products', async (req, res, next) => {
+router.get('/products', requireRole('customer', 'admin', 'service'), async (req, res, next) => {
   try {
     res.json(await listProducts());
   } catch (err) {
@@ -28,7 +29,7 @@ router.get('/products', async (req, res, next) => {
   }
 });
 
-router.post('/inventory/reserve', async (req, res, next) => {
+router.post('/inventory/reserve', requireRole('service', 'admin'), async (req, res, next) => {
   try {
     res.json(await reserve(parse(reserveSchema, req.body)));
   } catch (err) {
@@ -36,7 +37,7 @@ router.post('/inventory/reserve', async (req, res, next) => {
   }
 });
 
-router.post('/inventory/release', async (req, res, next) => {
+router.post('/inventory/release', requireRole('service', 'admin'), async (req, res, next) => {
   try {
     res.json(await release(parse(releaseSchema, req.body)));
   } catch (err) {

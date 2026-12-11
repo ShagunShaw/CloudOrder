@@ -6,6 +6,7 @@ import ordersRouter from './routes/orders.js';
 import { startOutboxRelay, stopOutboxRelay } from './workers/outboxRelay.js';
 import { closeServiceBus } from './messaging/serviceBus.js';
 import { startPendingReconciler, stopPendingReconciler } from './workers/pendingReconciler.js';
+import { requireRole } from './auth.js';
 import eventsRouter from './routes/events.js';
 import swaggerUi from 'swagger-ui-express';
 import { spec } from './openapi.js';
@@ -23,7 +24,7 @@ app.get('/health', async (req, res) => {
   }
 });
 
-app.use('/orders', ordersRouter);
+app.use('/orders', requireRole('customer', 'admin'), ordersRouter);
 app.use('/events', eventsRouter);
 
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));

@@ -70,10 +70,14 @@ services:
     image: floci/floci-az:latest
     environment:
       FLOCI_AZ_STORAGE_MODE: hybrid
+      FLOCI_AZ_SERVICES_ENTRA_SEED_FILE: /app/seed/entra-seed.json
+      FLOCI_AZ_SERVICES_ENTRA_VALIDATE_CLIENT_CREDENTIALS: "true"
+      FLOCI_AZ_SERVICES_ENTRA_ISSUER: http://localhost:4577/00000000-0000-0000-0000-000000000002/v2.0
     ports:
       - "127.0.0.1:4577:4577"
     volumes:
       - floci-data:/app/data
+      - ./floci/entra-seed.json:/app/seed/entra-seed.json:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks: [backend-network]
@@ -89,6 +93,11 @@ services:
       COSMOS_CONTAINER: inventory
       KEYVAULT_URL: https://floci:4577/devstoreaccount1-keyvault
       KEYVAULT_LOCAL: "true"
+      AUTH_ENABLED: "true"
+      ENTRA_JWKS_URL: http://floci:4577/00000000-0000-0000-0000-000000000002/discovery/v2.0/keys
+      ENTRA_ISSUER: http://localhost:4577/00000000-0000-0000-0000-000000000002/v2.0
+      ENTRA_AUDIENCE: api://cloudorder
+      ROLE_MAP: '{"aaaaaaaa-1111-1111-1111-111111111111":["customer"],"aaaaaaaa-2222-2222-2222-222222222222":["admin","customer"],"aaaaaaaa-3333-3333-3333-333333333333":["service"]}'
     ports:
       - "8082:8082"
     depends_on:

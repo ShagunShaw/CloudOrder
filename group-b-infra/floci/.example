@@ -1,0 +1,22 @@
+{
+  "applications": [
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000001",
+      "appId": "aaaaaaaa-1111-1111-1111-111111111111",
+      "displayName": "customer-app",
+      "clientSecret": "<CUSTOMER_APP_CLIENT_SECRET>"
+    },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000002",
+      "appId": "aaaaaaaa-2222-2222-2222-222222222222",
+      "displayName": "admin-app",
+      "clientSecret": "<ADMIN_APP_CLIENT_SECRET>"
+    },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000003",
+      "appId": "aaaaaaaa-3333-3333-3333-333333333333",
+      "displayName": "order-service",
+      "clientSecret": "<ORDER_SERVICE_CLIENT_SECRET>"
+    }
+  ]
+}

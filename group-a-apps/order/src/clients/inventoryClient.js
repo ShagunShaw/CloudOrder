@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { AppError } from '../errors.js';
+import { getServiceToken } from './tokenClient.js';
 
 const MAX_ATTEMPTS = 3;
 const FAILURE_THRESHOLD = 5;
@@ -11,9 +12,10 @@ let openUntil = 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function attempt({ orderId, productId, quantity }) {
+  const token = await getServiceToken();
   const res = await fetch(`${config.inventoryUrl}/inventory/reserve`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ orderId: String(orderId), productId, quantity }),
     signal: AbortSignal.timeout(config.inventoryTimeoutMs),
   });
