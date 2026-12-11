@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "concurrently -n order,invoice \"npm --prefix group-a-apps/order run dev\" \"npm --prefix group-a-apps/invoice start\"",
+    "setup-eventgrid": "node scripts/setup-eventgrid.mjs",
     "test": "node --test tests/workflow.test.mjs"
   },
   "repository": {

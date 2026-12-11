@@ -16,11 +16,18 @@ async function getClient() {
     };
     const base = createDefaultHttpClient();
     const httpClient = {
-      sendRequest: (req) => {
-        req.url = req.url.replace(/^https:/, 'http:'); // local emulator is plain http
-        return base.sendRequest(req);
+      sendRequest: async (req) => {
+        const originalUrl = req.url;
+        req.url = req.url.replace(/^https:/, 'http:');
+        req.allowInsecureConnection = true;
+        try {
+          return await base.sendRequest(req);
+        } finally {
+          req.url = originalUrl;
+        }
       },
     };
+
     client = new SecretClient(url, credential, {
       httpClient,
       disableChallengeResourceVerification: true,
