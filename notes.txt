@@ -1,1 +1,131 @@
 • Dont forget to generate and migrate changes to the db, after making modifications in the schema of any database
+
+
+
+
+## Starting from zero on Windows
+
+You need **4 PowerShell windows**. I'll call them W1 to W4. Open Docker Desktop first and wait until it says it's running.
+
+### Step 1: Start the infrastructure (W1)
+```powershell
+cd "D:\Development Docs 2\CloudOrder\group-b-infra"
+docker compose up -d --build
+docker compose ps
+```
+This starts SQL, Cosmos, Service Bus, Azurite, Floci, Nginx **and the Inventory container**. Wait **2 to 3 minutes**, then run `docker compose ps` again. Everything should say `Up`.
+
+Check Floci is ready:
+```powershell
+curl.exe http://localhost:4577/health
+```
+
+### Step 2: Load the secrets and set up the database (W1)
+```powershell
+cd "D:\Development Docs 2\CloudOrder"
+node scripts\seed-keyvault.mjs
+cd group-a-apps\order
+node scripts\migrate.mjs
+```
+The first command prints `set ...` lines and `read-back ok`. The second prints that migrations are applied (or "already in sync"). If the second fails with a login error, wait a minute and retry, because SQL is still starting.
+
+### Step 3: Start Order, instance 1 (W2)
+```powershell
+cd "D:\Development Docs 2\CloudOrder\group-a-apps\order"
+$env:INSTANCE_ID="order-1"
+npm start
+```
+Wait for `order-service listening on 8080`. Leave it open.
+
+### Step 4: Start Order, instance 2 (W3)
+```powershell
+cd "D:\Development Docs 2\CloudOrder\group-a-apps\order"
+$env:PORT="8083"
+$env:INSTANCE_ID="order-2"
+$env:RUN_WORKERS="false"
+npm start
+```
+Wait for `listening on 8083`. Leave it open. (This is the second instance for load balancing.)
+
+### Step 5: Start Invoice (W4)
+```powershell
+cd "D:\Development Docs 2\CloudOrder\group-a-apps\invoice"
+npm start
+```
+Wait until you see `GenerateInvoice` in the list of functions. Leave it open.
+
+### Step 6: One-time gateway setup (back in W1)
+Only after steps 3 to 5 are running:
+```powershell
+cd "D:\Development Docs 2\CloudOrder"
+node scripts\setup-eventgrid.mjs
+node scripts\setup-apim.mjs
+```
+- `setup-eventgrid` prints a topic key. If it **differs** from the `eventgrid-topic-key` in `scripts\secrets.seed.json`, update that file, run `node scripts\seed-keyvault.mjs` again, and restart W4 (`Ctrl+C`, then `npm start`).
+- `setup-apim` prints a `SUBSCRIPTION KEY`. Copy it for the gateway test.
+
+If either script errors, send me the full output.
+
+### Step 7: Check that it works (W1)
+
+**a) Get a token**
+```powershell
+$t = (curl.exe -s http://localhost:4577/00000000-0000-0000-0000-000000000002/oauth2/v2.0/token -d grant_type=client_credentials -d client_id=aaaaaaaa-1111-1111-1111-111111111111 -d client_secret=customer-dev-secret -d "scope=api://cloudorder/.default" | ConvertFrom-Json).access_token
+```
+
+**b) Place an order directly**
+```powershell
+curl.exe -X POST http://localhost:8080/orders -H "Content-Type: application/json" -H "Authorization: Bearer $t" -d "{\"productId\":\"mouse-301\",\"quantity\":1}"
+```
+Expect `"status":"Confirmed"`. Note the `id`.
+
+**c) A few seconds later, check the invoice**
+```powershell
+curl.exe http://localhost:8080/orders/<id> -H "Authorization: Bearer $t"
+```
+Expect `"invoiceStatus":"Ready"`.
+
+**d) Through the gateway**
+```powershell
+$k = "PASTE_SUBSCRIPTION_KEY"
+curl.exe -i http://localhost:8088/api/orders/<id> -H "Authorization: Bearer $t" -H "Ocp-Apim-Subscription-Key: $k"
+```
+Expect `200`, and run it a few times to see `X-Instance` change between `order-1` and `order-2`.
+
+**e) The automated tests**
+
+The test file needs the auth changes from my earlier message. If you haven't applied them yet, tell me and I'll give you the full file instead. Then:
+```powershell
+node --test tests/
+```
+
+### Stopping everything
+Press `Ctrl+C` in W2, W3 and W4, then:
+```powershell
+cd "D:\Development Docs 2\CloudOrder\group-b-infra"
+docker compose down
+```
+Don't add `-v`, because that deletes your data and the Floci setup.
+
+### Where to send me problems
+Tell me the **step number** and paste the **exact error**. Don't skip ahead past an error, because each step depends on the one before. If all of 7a to 7c work, you're in good shape, and tell me so you can move on to the documentation.
+
+
+
+
+
+Yes, you run commands during the evaluation, but you can make them few and do the slow part beforehand.
+
+Before the evaluator joins (do it all, about 10 minutes)
+
+Run the 6 steps from my "starting from zero" message: infrastructure, secrets and migration, Order ×2, Invoice, then the one-time setup-eventgrid and setup-apim. Then run node --test tests/ once so you know everything passes. Leave all windows open.
+
+During the demo, only these
+docker compose ps in group-b-infra, to show the infrastructure and Inventory container.
+Open http://localhost:8080/docs and http://localhost:8082/docs (Swagger). Use Authorize with a token, then try the routes.
+Place an order through the gateway, then show Ready and the PDF.
+Order too much stock, to show the rejection.
+docker compose stop cosmos, place an order (it stays Pending), docker compose start cosmos, and show it recover.
+node --test tests/ to show the tests.
+
+Paste your token command and $k into a notes file ahead of time so you aren't typing long commands in front of them.
