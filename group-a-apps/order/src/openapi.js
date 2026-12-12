@@ -7,6 +7,7 @@ export const spec = {
   openapi: '3.0.3',
   info: { title: 'CloudOrder: Order Service', version: '1.0.0', description: 'Order lifecycle, invoice retrieval and Event Grid callback.' },
   tags: [{ name: 'Orders' }, { name: 'Events' }, { name: 'Health' }],
+  security: [{ bearerAuth: [] }],
   paths: {
     '/health': {
       get: { tags: ['Health'], summary: 'Service and database health', responses: { 200: { description: 'ok' }, 503: { description: 'db_unavailable' } } },
@@ -65,6 +66,7 @@ export const spec = {
     },
   },
   components: {
+    securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
     schemas: {
       CreateOrder: {
         type: 'object',

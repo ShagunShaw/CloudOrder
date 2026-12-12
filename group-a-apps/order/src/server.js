@@ -24,6 +24,11 @@ app.get('/health', async (req, res) => {
   }
 });
 
+app.use((req, res, next) => {
+  res.setHeader('X-Instance', process.env.INSTANCE_ID || 'order-1');
+  next();
+});
+
 app.use('/orders', requireRole('customer', 'admin'), ordersRouter);
 app.use('/events', eventsRouter);
 
@@ -42,8 +47,10 @@ app.use((err, req, res, next) => {
 });
 
 const server = app.listen(config.port, () => log.info(`order-service listening on ${config.port}`));
-startOutboxRelay();
-startPendingReconciler();
+if (process.env.RUN_WORKERS !== 'false') {
+  startOutboxRelay();
+  startPendingReconciler();
+}
 
 async function shutdown() {
   try {

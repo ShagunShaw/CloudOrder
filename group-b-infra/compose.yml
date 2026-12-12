@@ -83,6 +83,19 @@ services:
     networks: [backend-network]
     restart: unless-stopped
 
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8088:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - floci
+    networks: [app-network, backend-network]
+    restart: unless-stopped
+
   # ---------- The one application container in this group ----------
   inventory:
     build: ../group-a-apps/inventory

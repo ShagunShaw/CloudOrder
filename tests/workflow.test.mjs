@@ -3,8 +3,22 @@ import assert from 'node:assert/strict';
 
 const ORDER = process.env.ORDER_URL || 'http://localhost:8080';
 const INV = process.env.INVENTORY_URL || 'http://localhost:8082';
+const TOKEN_URL = 'http://localhost:4577/00000000-0000-0000-0000-000000000002/oauth2/v2.0/token';
 
-const json = { 'Content-Type': 'application/json' };
+async function token(clientId, secret) {
+  const res = await fetch(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: clientId, client_secret: secret, scope: 'api://cloudorder/.default' }),
+  });
+  return (await res.json()).access_token;
+}
+const CUSTOMER = await token('aaaaaaaa-1111-1111-1111-111111111111', 'customer-dev-secret');
+const SERVICE = await token('aaaaaaaa-3333-3333-3333-333333333333', 'order-service-dev-secret');
+
+const json = { 'Content-Type': 'application/json', Authorization: `Bearer ${CUSTOMER}` };
+const svcJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${SERVICE}` };
+const authH = { Authorization: `Bearer ${CUSTOMER}` };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function placeOrder(productId, quantity) {
@@ -12,10 +26,10 @@ async function placeOrder(productId, quantity) {
   return { status: res.status, body: await res.json() };
 }
 async function getOrder(id) {
-  return (await fetch(`${ORDER}/orders/${id}`)).json();
+  return (await fetch(`${ORDER}/orders/${id}`, { headers: authH })).json();
 }
 async function stock(productId) {
-  const products = await (await fetch(`${INV}/products`)).json();
+  const products = await (await fetch(`${INV}/products`, { headers: authH })).json();
   return products.find((p) => p.id === productId).available;
 }
 async function waitFor(fn, ms = 30000) {
@@ -37,7 +51,7 @@ test('happy path: confirmed, stock reduced, invoice ready and downloadable', { t
   assert.equal(await stock('mouse-301'), before - 2);
 
   await waitFor(async () => (await getOrder(body.id)).invoiceStatus === 'Ready');
-  const pdf = await fetch(`${ORDER}/orders/${body.id}/invoice`);
+  const pdf = await fetch(`${ORDER}/orders/${body.id}/invoice`, { headers: authH });
   assert.equal(pdf.status, 200);
   assert.match(pdf.headers.get('content-type'), /pdf/);
 });
@@ -67,15 +81,15 @@ test('reserve is idempotent; release is idempotent', async () => {
   const body = JSON.stringify({ orderId: id, productId: 'mouse-301', quantity: 1 });
   const before = await stock('mouse-301');
 
-  const r1 = await fetch(`${INV}/inventory/reserve`, { method: 'POST', headers: json, body });
-  const r2 = await fetch(`${INV}/inventory/reserve`, { method: 'POST', headers: json, body });
+  const r1 = await fetch(`${INV}/inventory/reserve`, { method: 'POST', headers: svcJson, body });
+  const r2 = await fetch(`${INV}/inventory/reserve`, { method: 'POST', headers: svcJson, body });
   assert.equal(r1.status, 200);
   assert.equal(r2.status, 200);
   assert.equal(await stock('mouse-301'), before - 1);
 
   const rel = JSON.stringify({ orderId: id });
-  await fetch(`${INV}/inventory/release`, { method: 'POST', headers: json, body: rel });
-  await fetch(`${INV}/inventory/release`, { method: 'POST', headers: json, body: rel });
+  await fetch(`${INV}/inventory/release`, { method: 'POST', headers: svcJson, body: rel });
+  await fetch(`${INV}/inventory/release`, { method: 'POST', headers: svcJson, body: rel });
   assert.equal(await stock('mouse-301'), before);
 });
 
@@ -98,4 +112,11 @@ test('duplicate Event Grid delivery is harmless', async () => {
   assert.equal(a.status, 200);
   assert.equal(b.status, 200);
   assert.equal((await getOrder(body.id)).invoiceStatus, 'Ready');
+});
+
+test('auth: no token is rejected, customer cannot call Inventory reserve', async () => {
+  const noToken = await fetch(`${ORDER}/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  assert.equal(noToken.status, 401);
+  const wrongRole = await fetch(`${INV}/inventory/reserve`, { method: 'POST', headers: json, body: JSON.stringify({ orderId: 'x', productId: 'mouse-301', quantity: 1 }) });
+  assert.equal(wrongRole.status, 403);
 });
