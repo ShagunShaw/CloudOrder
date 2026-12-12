@@ -12,7 +12,8 @@
     "setup-eventgrid": "node scripts/setup-eventgrid.mjs",
     "test": "node --test tests/workflow.test.mjs",
     "script": "powershell -ExecutionPolicy Bypass -File \"scripts/start-all.ps1\"",
-    "script-stop": "powershell -ExecutionPolicy Bypass -File \"scripts/stop-all.ps1\""
+    "script-stop": "powershell -ExecutionPolicy Bypass -File \"scripts/stop-all.ps1\"",
+    "script-demo": "powershell -ExecutionPolicy Bypass -File \"scripts/demo-env.ps1\""
   },
   "repository": {
     "type": "git",

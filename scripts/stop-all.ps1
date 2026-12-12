@@ -1,16 +1,36 @@
-$ErrorActionPreference = "SilentlyContinue"
-$root = "D:\Development Docs 2\CloudOrder"
+param([switch]$KeepInfra)
 
-Write-Host "== 1. Stopping Order and Invoice windows..." -ForegroundColor Cyan
-Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object {
-    $_.CommandLine -match "group-a-apps\\order" -or $_.CommandLine -match "group-a-apps\\invoice"
-} | ForEach-Object {
-    Stop-Process -Id $_.ProcessId -Force
+$ErrorActionPreference = "Continue"
+$root    = Split-Path -Parent $PSScriptRoot
+$pidFile = Join-Path $PSScriptRoot ".pids.json"
+
+Write-Host "== Closing service windows" -ForegroundColor Cyan
+if (Test-Path $pidFile) {
+    foreach ($id in @(Get-Content $pidFile -Raw | ConvertFrom-Json)) {
+        if (Get-Process -Id $id -ErrorAction SilentlyContinue) {
+            taskkill /PID $id /T /F | Out-Null
+            Write-Host "  stopped process tree $id"
+        }
+    }
+    Remove-Item $pidFile -Force
 }
 
-Write-Host "== 2. Stopping Docker infrastructure (preserving volumes)..." -ForegroundColor Cyan
-Push-Location "$root\group-b-infra"
-docker compose down
-Pop-Location
+# anything still listening on the service ports (windows closed by hand, etc.)
+foreach ($port in 8080, 8083, 7071) {
+    Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+        $proc = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue
+        if ($proc -and ($proc.ProcessName -in @("node", "func", "dotnet"))) {
+            Stop-Process -Id $proc.Id -Force
+            Write-Host "  stopped $($proc.ProcessName) on port $port"
+        }
+    }
+}
 
-Write-Host "`nAll CloudOrder services and containers have been stopped." -ForegroundColor Green
+if (-not $KeepInfra) {
+    Write-Host "== Stopping Docker containers (data is kept)" -ForegroundColor Cyan
+    Push-Location "$root\group-b-infra"
+    docker compose stop
+    Pop-Location
+}
+
+Write-Host "Done." -ForegroundColor Green
