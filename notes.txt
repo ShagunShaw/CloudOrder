@@ -75,7 +75,7 @@ $t = (curl.exe -s http://localhost:4577/00000000-0000-0000-0000-000000000002/oau
 
 **b) Place an order directly**
 ```powershell
-curl.exe -X POST http://localhost:8080/orders -H "Content-Type: application/json" -H "Authorization: Bearer $t" -d "{\"productId\":\"mouse-301\",\"quantity\":1}"
+curl.exe -X POST http://localhost:8080/orders -H "Content-Type: application/json" -H "Authorization: Bearer $t" -d '{\"productId\":\"mouse-301\",\"quantity\":1}'
 ```
 Expect `"status":"Confirmed"`. Note the `id`.
 
@@ -85,14 +85,18 @@ curl.exe http://localhost:8080/orders/<id> -H "Authorization: Bearer $t"
 ```
 Expect `"invoiceStatus":"Ready"`.
 
-**d) Through the gateway**
+**d) Through the gateway**       ### Dont run this command, its showing some error
 ```powershell
-$k = "PASTE_SUBSCRIPTION_KEY"
+$k = "PASTE_SUBSCRIPTION_KEY"                                                    
 curl.exe -i http://localhost:8088/api/orders/<id> -H "Authorization: Bearer $t" -H "Ocp-Apim-Subscription-Key: $k"
 ```
 Expect `200`, and run it a few times to see `X-Instance` change between `order-1` and `order-2`.
 
-**e) The automated tests**
+
+**e) To download pdf, run in powershell (not in swagger): PS D:\Development Docs 2\CloudOrder> curl.exe -s "http://localhost:8080/orders/<id>/invoice" -H "Authorization: Bearer $t" -o invoice-1.pdf
+
+
+**f) The automated tests**
 
 The test file needs the auth changes from my earlier message. If you haven't applied them yet, tell me and I'll give you the full file instead. Then:
 ```powershell

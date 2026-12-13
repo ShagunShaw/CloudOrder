@@ -3,4 +3,5 @@ node_modules/
 local.settings.json
 *.log
 scripts/secrets.seed.json
+scripts/apim-key.txt
 group-b-infra/floci/entra-seed.json
